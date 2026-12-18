@@ -23,6 +23,7 @@ RESET:
     mov r3, temp
     jmp INIT_RAM_DICTIONARY
 RESET_DICTIONARY_READY:
+    call FS_BOOT
 SERIAL_START:
     ; USART0 normal speed, 16 MHz / (16 * 26) = 38461.5 baud.
     sts UCSR0B, ZERO
@@ -1997,7 +1998,7 @@ DELAY_MS_LOOP:
     brne DELAY_MS
     ret
 MESSAGE:
-    .db "RoddaForth Nano v0.2 USB serial",13,10,0
+    .db "RoddaForth Nano v0.3 USB serial",13,10,0
 MSG_OK:
     .db " ok",13,10,0,0
 MSG_DICT_FULL:

@@ -1706,9 +1706,9 @@ SEE_SEND_RETURN_14:
     rjmp SEE_XT_RAM_PRINT
 
 SEE_XT_FLASH_START:
-    ldi r16, low(FLASH_LAST_HEADER)
+    lds r16, fs_latest
     mov r8, r16
-    ldi r16, high(FLASH_LAST_HEADER)
+    lds r16, fs_latest+1
     mov r9, r16
 SEE_XT_FLASH_NEXT:
     mov r18, r8

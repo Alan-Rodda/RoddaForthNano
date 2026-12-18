@@ -139,6 +139,7 @@ XT_FG_STRING:
 
 .include "08_generated_dictionary.inc"
 
+.include "09_flash_save.inc"
 FLASH_LAST_HEADER:
 MakeDef "CR"
 XT_CR:

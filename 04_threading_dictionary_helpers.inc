@@ -4,9 +4,9 @@
 ; IP is held in r3:r2 (Flash byte address).
 ; NEXT fetches word-address XTs from Flash at byte-address IP.
 ; XTs dispatch by IJMP; Forth primitives continue via NEXT.
-; Hardware CALL/RET is confined to peripheral driver internals.
+; Hardware CALL/RET is used by peripheral drivers and Flash persistence.
 ; DOCOL/EXIT use the software Forth return stack.
-; The ATmega4809 uses a 2-byte hardware return address.
+; The ATmega328P uses a 2-byte hardware return address.
 ; ------------------------------------------------------------
 RUN_XT:
     ; Enter by JMP with XT (Flash word address) in r25:r24.
@@ -412,8 +412,8 @@ RAM_FIND_MISS:
     rjmp FIND_RETURN
 
 FIND_FLASH_WORD:
-    ldi r24, low(FLASH_LAST_HEADER)
-    ldi r25, high(FLASH_LAST_HEADER)
+    lds r24, fs_latest
+    lds r25, fs_latest+1
 
 FIND_ENTRY:
     ; Convert Flash word address to byte address
@@ -568,9 +568,9 @@ LDW_RAM_END_NAME:
     ldi ZH, high(LDW_RAM_NEXT)
     jmp SERIAL_CHAR_CONT
 LDW_FLASH_START:
-    ldi r16, low(FLASH_LAST_HEADER)
+    lds r16, fs_latest
     mov r10, r16
-    ldi r16, high(FLASH_LAST_HEADER)
+    lds r16, fs_latest+1
     mov r11, r16
 LDW_FLASH_NEXT:
     mov r16, r10

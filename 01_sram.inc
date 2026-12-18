@@ -27,6 +27,16 @@ compile_discard: .byte 1
 compile_dict_full: .byte 1
 compile_old_y: .byte 2
 autostart_active: .byte 1 ; startup thread in progress
+fs_latest: .byte 2
+fs_top: .byte 2
+fs_seed: .byte 2
+fs_start: .byte 2
+fs_count: .byte 1
+fs_mode: .byte 1
+fs_body: .byte 2
+fs_sp: .byte 2
+.org 0x0280
+fs_buffer: .byte 128
 .org 0x0300
 data_stack: .byte 256
 .org 0x0400

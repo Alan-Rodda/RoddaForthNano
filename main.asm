@@ -1,4 +1,4 @@
-; RoddaForth Nano v0.1
+; RoddaForth Nano v0.3
 ; AVRASM2 includes are assembled in the order below; do not reorder.
 .include "00_config.inc"
 .include "01_sram.inc"
@@ -8,3 +8,7 @@
 .include "05_flash_primitives.inc"
 .include "07_export.inc"
 .include "06_flash_colon_definitions.inc"
+FS_IMAGE_END:
+.if (PC > 0x2400)
+.error "Firmware overlaps user Flash"
+.endif
