@@ -1,17 +1,104 @@
-# RoddaForth Nano v0.3 • Flash SAVE
+# RoddaForth Nano v0.5 • AUTOSTART
 
-Classic 16 MHz ATmega328P Nano only. Flash saving, reset recovery, incremental saves, loops, branches, constants, inline text, erase and allocation after erase have been tested on a physical Nano. The USB upload path through the new boot section has been tested in simulation. This build contains a new boot-section service alongside stock Arduino Optiboot. Installing only the application on a stock Nano will give a working interpreter but SAVE-CHECK and SAVE will report failure.
+Classic Nano, ATmega328P at 16 MHz. This build runs a saved colon definition named AUTOSTART after the serial greeting. It needs no PC once programmed. No startup word means normal terminal operation. A constant named AUTOSTART is ignored.
 
-**Using a standard Nano bootloader?** [Download v0.2](https://github.com/Alan-Rodda/RoddaForthNano/archive/00a97a35d759de964a862072f3e96cc91e0b70d6.zip) to start using Forth over USB without an ISP programmer. That version keeps new words in RAM until reset. For persistent words, install v0.3 below.
+**Using a standard Nano bootloader?** [Download v0.2](https://github.com/Alan-Rodda/RoddaForthNano/archive/00a97a35d759de964a862072f3e96cc91e0b70d6.zip) to start using Forth over USB without an ISP programmer. That version keeps new words in RAM until reset. For persistent words, install v0.5 using the [ISP installation instructions](#first-installation-with-microchip-studio-and-avrisp-mkii).
+
+## Upgrade from v0.3 or v0.4
+
+Back up your Forth source. If you already saved a word named AUTOSTART, it will run on the first boot. Disconnect external loads for the first test. Close Serial Monitor, extract the ZIP to a new directory and use a normal PowerShell terminal there.
+
+    .\Upload.ps1 -Port COM7
+
+Substitute your port. Use the application upload only. The ISP image would erase the user dictionary. No bootloader, fuse or lock changes are needed for v0.3 or v0.4 boards. Select 38400 baud and Newline. Expect RoddaForth Nano v0.5 USB serial.
+
+The supplied v0.4 HEX and this build share their dictionary ABI. Execution token addresses, CRC seed 0xBC04 and page layout match. A v0.4 page was tested in simulation. Custom builds and v0.3 saves do not have this guarantee. On a physical Nano, a FLASH10 definition saved under v0.4 ran automatically after the v0.5 USB upgrade. Holding D2 low restored terminal access. The endless-loop and empty-replacement cases were tested in simulation.
+
+## First startup test
+
+Send each line separately, waiting for ok. Use a fresh RAM dictionary because SAVE commits every eligible RAM word.
+
+    : AUTOSTART ." READY" CR ;
+    SAVE .
+
+Expect -1. Reset and check for READY after the greeting. Test the terminal with 21 DOUBLE . and expect 42. A returning definition leaves its stack results intact. Use balanced startup words. Running AUTOSTART by name at the prompt also works.
+
+## Recovery and disabling automatic execution
+
+Test recovery before installing an endless loop. With power removed, connect D2 to GND through a 1 kOhm resistor. Disconnect any other device driving D2. Apply power or reset with D2 low. Keep it low through Serial Monitor opening, which may reset the board. Expect AUTOSTART bypassed. Remove the connection once the message appears. This skips one startup and keeps the complete Flash dictionary.
+
+D2 is sampled as an input with a temporary pull-up for about 2 ms only when a startup colon word exists. The pull-up is then cleared. An attached peripheral holding D2 low will also inhibit startup.
+
+To stop automatic work persistently, bypass startup and save an empty replacement. It shadows the older definition and occupies a new Flash page. It does not reclaim older pages.
+
+    : AUTOSTART ;
+    SAVE .
+
+To erase **all** user definitions, bypass startup, start with an empty RAM dictionary and use ERASE-FLASH . instead. This also removes AUTOSTART.
+
+## Standalone LED example
+
+After testing recovery, send these lines. If you have already saved FLASH10, you can instead use a single returning definition such as : AUTOSTART FLASH10 ; followed by SAVE .
+
+    : AUTOSTART 13 OUTPUT BEGIN 13 TOGGLE 500 MS AGAIN ;
+    SAVE .
+
+Reset without the D2 connection. The onboard LED should change state every half second. The terminal is unavailable during an infinite loop. Use the D2 recovery procedure above. Resetting over USB can also trigger startup.
+
+## Digital pins
+
+D2–D13 are 2–13. A0–A5 are 14–19. D0 and D1 are reserved for the terminal. A6 and A7 are analogue-only. These words reject invalid pins and stack underflow without changing the port or consuming arguments. Existing raw memory words do not enforce these restrictions.
+
+| Word | Stack effect | Action |
+|---|---|---|
+| INPUT | ( pin -- ) | Input, pull-up off |
+| OUTPUT | ( pin -- ) | Enable output, retaining the current output latch |
+| PULLUP | ( pin -- ) | Input, internal pull-up on |
+| HIGH | ( pin -- ) | Set latch |
+| LOW | ( pin -- ) | Clear latch |
+| TOGGLE | ( pin -- ) | Invert latch |
+| PIN! | ( value pin -- ) | Clear for zero, set for any other 16-bit value |
+| PIN@ | ( pin -- flag ) | Sample digital input, high = -1 and low = 0 |
+
+HIGH, LOW, TOGGLE and PIN! affect the pull-up when the pin is an input. Set the latch before OUTPUT if the initial level matters. Changes to one pin preserve the others on its port. Reset restores hardware defaults. SAVE persists definitions, not live pin states.
+
+### Onboard LED
+
+Send one line at a time and wait for ok. The pin name uses the built-in CONSTANT word.
+
+    13 CONSTANT LED
+    LED LOW LED OUTPUT
+    LED HIGH
+    LED TOGGLE
+    LED PIN@ .
+    : BLINK LED HIGH 250 MS LED LOW 250 MS ;
+    : FLASH10 LED LOW LED OUTPUT 10 0 DO BLINK LOOP ;
+    FLASH10
+
+FLASH10 takes about five seconds. MS uses the same blocking delay primitive in RAM and Flash definitions. Dispatch and loop overhead also contribute to elapsed time. To save this example on a v0.3-equipped Nano, send SAVE . and expect -1. After reset send FLASH10 again. For the next example reuse LED or define it first.
+
+### Active-low button
+
+Connect a normally open pushbutton between D2 and GND. Keep D2 configured as an input.
+
+    2 CONSTANT BUTTON
+    : SETUP LED LOW LED OUTPUT BUTTON PULLUP ;
+    : CHECK BUTTON PIN@ 0= LED PIN! ;
+    SETUP
+    CHECK
+
+CHECK samples once. Run it with the button released, then again while pressed. The LED should light when pressed. Run SETUP after each reset before CHECK.
+
+
 
 ## First installation with Microchip Studio and AVRISP mkII
 
 1. Close the Arduino IDE serial monitor. Remove all loopback jumpers. Power the Nano via USB and connect the AVRISP mkII to ICSP with pin 1 aligned. The programmer senses target voltage. In Tools > Device Programming choose AVRISP mkII, ATmega328P and ISP. Apply and read the signature. Proceed only for 0x1E950F.
 2. Before erasing anything, read Flash and EEPROM into separate backup files, and record fuse and lock bytes. Verify that you have usable backups. If the chip is read-protected or the signature differs, stop. The first installation replaces the existing application and bootloader. An ISP chip erase also erases EEPROM unless EESAVE is programmed. Back up any data you care about even if EESAVE is programmed.
 3. Check BOOTRST is programmed and BOOTSZ[1:0] = 01 (1024 words, start word 0x3C00). The classic Nano high fuse 0xDA already selects this layout. High fuse 0xD2 has the same boot settings with EESAVE programmed. If the board has other settings, review them before proceeding. Preserve SPIEN, RESET and clock settings. Do not blindly copy fuse values from another board.
-4. In Memories > Flash select **ISP/Nano03-ISP-ONLY.hex**. Use chip erase, program and verify. This single image contains the Forth application, the boot service and Optiboot. Leave the EEPROM file field empty. Restore the EEPROM backup if chip erase removed data you need. No EEPROM is required by the firmware.
+4. In Memories > Flash select **ISP/Nano05-ISP-ONLY.hex**. Use chip erase, program and verify. This single image contains the Forth application, the boot service and Optiboot. Leave the EEPROM file field empty. Restore the EEPROM backup if chip erase removed data you need. No EEPROM is required by the firmware.
 5. After verifying Flash, set the six implemented lock bits to 0x2F (some tools show 0xEF with unused bits set). BLB12:BLB11 = 10 prevents boot-section writes while allowing the interpreter to read its service signature. BLB02:BLB01 = 11 allows the service to write application Flash. LB2:LB1 = 11. Check the named fields before applying. The usual Arduino 0x0F blocks the signature read. A chip erase is needed to release an already programmed lock bit.
-6. Disconnect the programmer with power removed, reconnect USB and open Arduino Serial Monitor at 38400 baud, Newline. Press reset. Expect RoddaForth Nano v0.3 USB serial. Initial output may take a moment while Flash is checked.
+6. Disconnect the programmer with power removed, reconnect USB and open Arduino Serial Monitor at 38400 baud, Newline. Press reset. Expect RoddaForth Nano v0.5 USB serial. Initial output may take a moment while Flash is checked.
 
 ## First test
 
@@ -43,7 +130,7 @@ For later application-only updates use a normal Windows PowerShell terminal in t
 
     .\Upload.ps1 -Port COM7
 
-This uses the root RoddaForthNano.hex through Optiboot at 115200. Never upload the ISP image over serial. A sketch or firmware upload can overwrite the user region. A changed firmware checksum can hide old definitions because their XTs may have moved. Keep your Forth sources on the PC before updates. Re-enter and save after changing firmware. Burning the standard Arduino bootloader replaces this service.
+This uses the root RoddaForthNano.hex through Optiboot at 115200. Never upload the ISP image over serial. A sketch or firmware upload can overwrite the user region. A changed firmware checksum can hide old definitions because their XTs may have moved. Keep your Forth sources on the PC before updates. If the new firmware rejects older definitions, re-enter and save them from your source. Burning the standard Arduino bootloader replaces this service.
 
 For recovery use the AVRISP mkII to restore your original Flash backup, EEPROM if necessary, and original fuse and lock settings, setting locks last. If SAVE-CHECK gives zeroes on the two-word example, verify the combined image and boot lock settings before retrying.
 

@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     wd=Path(tmp)
     shutil.copyfile(sys.argv[1],wd/'m328pdef.inc')
     macros={}
-    for p in sorted(root.glob('0*.inc')):
+    for p in sorted(root.glob('[01]*.inc')):
         s=p.read_text()
         for m in ['MakeDef','RuntimeName']:
             if p.name.startswith('00'):

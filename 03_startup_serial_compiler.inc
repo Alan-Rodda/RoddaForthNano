@@ -37,8 +37,8 @@ SERIAL_START:
     sts UCSR0B, temp
     ldi ZL, low(MESSAGE*2)
     ldi ZH, high(MESSAGE*2)
-    ldi r24, low(MAIN)
-    ldi r25, high(MAIN)
+    ldi r24, low(AUTO_LOOKUP)
+    ldi r25, high(AUTO_LOOKUP)
     movw r0, r24
     jmp SERIAL_FLASH_CONT
 MAIN:
@@ -1998,7 +1998,7 @@ DELAY_MS_LOOP:
     brne DELAY_MS
     ret
 MESSAGE:
-    .db "RoddaForth Nano v0.3 USB serial",13,10,0
+    .db "RoddaForth Nano v0.5 USB serial",13,10,0
 MSG_OK:
     .db " ok",13,10,0,0
 MSG_DICT_FULL:

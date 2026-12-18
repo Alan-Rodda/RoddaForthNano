@@ -20,4 +20,4 @@ gate = list(records('boot/gate.hex',0x7800,0x7e00))
 opt = list(records('boot/optiboot_atmega328.hex',0x7e00,0x8000))
 if not (app[0][3:7]=='0000' and gate[0][3:7]=='7800' and opt[0][3:7]=='7E00'):
     raise ValueError('Unexpected entry point')
-(root/'ISP'/'Nano03-ISP-ONLY.hex').write_text('\n'.join(app+gate+opt+[':00000001FF','']))
+(root/'ISP'/'Nano05-ISP-ONLY.hex').write_text('\n'.join(app+gate+opt+[':00000001FF','']))
