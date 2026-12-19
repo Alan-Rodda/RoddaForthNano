@@ -198,7 +198,11 @@ INIT_RAM_DICTIONARY:
     jmp RESET_DICTIONARY_READY
 
 ; Preserve v0.4/v0.5 saved execution tokens after moving the four-word gate.
-.dw 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF
+RAM_FETCH_COMMON:
+    movw r2, r24
+    ldi r16, 1
+    mov INLINE_OFFSET, r16
+    ijmp
 RAM_DOCON:
     ld r24, X+
     ld r25, X
@@ -235,8 +239,8 @@ RAM_FETCH_TOKEN:
     lsl r24
     rol r25
     adiw r24, 6
-    ld r18, X+
-    ld r19, X
+    ld ZL, X+
+    ld ZH, X
     rjmp RAM_FETCH_COMMON
 
 RAM_NEXT_HANDLER:
@@ -245,17 +249,17 @@ RAM_NEXT_HANDLER:
     lsr XH
     ror XL
     ; Fetch backwards from the end of the cell.
-    ld r19, -X
-    ld r18, -X
+    ld ZH, -X
+    ld ZL, -X
     ; Next odd slot is two bytes beyond the already advanced IP.
-    movw r24, r2
-    adiw r24, 2
-RAM_FETCH_COMMON:
-    movw r2, r24
-    ldi r16, 1
-    mov INLINE_OFFSET, r16
-    movw ZL, r18
+    ldi r16, 2
+    add r2, r16
+    adc r3, ZERO
+    ; NEXT cleared the selector before dispatching through the odd slot.
+    inc INLINE_OFFSET
     ijmp
+
+.dw 0xffff, 0xffff
 
 RuntimeName "LIT"
 LIT_RUNTIME:
