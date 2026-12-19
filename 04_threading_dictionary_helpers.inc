@@ -197,13 +197,8 @@ INIT_RAM_DICTIONARY:
     sts ram_here+1, r18
     jmp RESET_DICTIONARY_READY
 
- ; Even trampoline slots enter a definition; X points to its parameter field.
-RAM_SLOT_GATE:
-    movw XL, ZL
-    ld ZL, X+
-    ld ZH, X+
-    ijmp
-
+; Preserve v0.4/v0.5 saved execution tokens after moving the four-word gate.
+.dw 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF
 RAM_DOCON:
     ld r24, X+
     ld r25, X

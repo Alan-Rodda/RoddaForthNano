@@ -2,9 +2,13 @@
 .cseg
 .org 0
     jmp RESET
-.org RAM_DICT_BASE - 2
+.org RAM_DICT_BASE - 4
+; Even trampoline slots enter a definition; X points to its parameter field.
 RAM_LOW_GATE:
-    jmp RAM_SLOT_GATE
+    movw XL, ZL
+    ld ZL, X+
+    ld ZH, X+
+    ijmp
 .org RAM_DICT_BASE
 RAM_ENTRY_SLOT:
     rjmp RAM_LOW_GATE

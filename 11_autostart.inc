@@ -78,4 +78,4 @@ AUTO_NOTICE:
 ; Compatibility word for this build only. The boot scanner uses the
 ; firmware CRC as its dictionary ABI key. Never retune this after moving XTs.
 AUTO_ABI:
-    .dw 0xf35d
+    .dw 0xb25e
